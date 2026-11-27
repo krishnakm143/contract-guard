@@ -1,0 +1,75 @@
+# Gold annotations for the sample contracts, written by hand from a lawyer's reading of
+# each document (independently of pipeline output). Used by `python -m contractguard.evaluate`.
+#   clause_types: heading -> expected clause type (checks segmentation + classification)
+#   risks:        playbook rule ids that SHOULD fire (anything else that fires is a false positive)
+#   missing:      required clause types that are genuinely absent
+contracts:
+  nda.txt:
+    contract_type: nda
+    clause_types:
+      Non-Disclosure Agreement: other
+      Definitions: other
+      Confidentiality Obligations: confidentiality
+      Term And Termination: termination
+      Non-Competition: non_compete
+      Liability: limitation_of_liability
+      Remedies: other
+      Governing Law: governing_law
+      Assignment: assignment
+      Entire Agreement: other
+    risks:
+      - confidentiality_perpetual
+      - confidentiality_no_exclusions
+      - non_compete_long
+      - non_compete_broad_geography
+      - uncapped_liability
+      - governing_law_nonpreferred
+      - assignment_without_consent
+    missing: []
+  saas_msa.txt:
+    contract_type: saas_msa
+    clause_types:
+      Master Subscription Agreement: other
+      Definitions: other
+      Provision of Services: other
+      Fees and Payment: payment_terms
+      Term and Renewal: auto_renewal
+      Termination: termination
+      Confidentiality: confidentiality
+      Warranties and Disclaimers: warranty
+      Indemnification: indemnification
+      Limitation of Liability: limitation_of_liability
+      Governing Law: governing_law
+      Assignment: assignment
+      Notices: other
+      Force Majeure: other
+      Entire Agreement: other
+    risks:
+      - late_interest_high
+      - payment_due_short
+      - auto_renewal_short_notice
+      - renewal_price_uplift
+      - termination_convenience_one_sided
+      - termination_short_notice
+      - warranty_disclaimer_all
+      - one_sided_indemnification
+      - liability_cap_low
+    missing:
+      - data_protection
+  employment_agreement.txt:
+    contract_type: employment
+    clause_types:
+      Employment Agreement: other
+      Position and Duties: other
+      Compensation: payment_terms
+      Term and Termination: termination
+      Confidentiality: confidentiality
+      Intellectual Property: ip_assignment
+      Non-Competition: non_compete
+      Benefits and Expenses: other
+      Governing Law: governing_law
+      Entire Agreement: other
+    risks:
+      - termination_convenience_one_sided
+      - ip_assignment_overbroad
+    missing: []

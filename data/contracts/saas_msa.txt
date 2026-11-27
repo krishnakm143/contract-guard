@@ -1,0 +1,39 @@
+MASTER SUBSCRIPTION AGREEMENT
+
+This Master Subscription Agreement (the "Agreement") is made as of January 15, 2026 between Northwind Analytics, Inc. ("Provider") and Meridian Health Partners LLC ("Customer"). Customer wishes to subscribe to Provider's cloud analytics platform (the "Services") on the terms below.
+
+Section 1 - Definitions
+"Order Form" means an ordering document executed by the parties that references this Agreement. "Documentation" means Provider's then-current user guides for the Services. "Customer Data" means all data, including patient scheduling records, uploaded to the Services by or on behalf of Customer.
+
+Section 2 - Provision of Services
+Provider shall make the Services available to Customer during the Subscription Term in accordance with the applicable Order Form and the Documentation, and shall provide standard support during business hours. Customer shall be responsible for its users' compliance with this Agreement.
+
+Section 3 - Fees and Payment
+Customer shall pay all fees specified in each Order Form annually in advance. Invoices are due within ten (10) days of the invoice date. Overdue amounts shall accrue interest at the rate of two percent (2%) per month. All fees are non-refundable and exclusive of applicable taxes.
+
+Section 4 - Term and Renewal
+This Agreement commences on the Effective Date and continues for an initial term of twelve (12) months. Thereafter, the Agreement shall automatically renew for successive twelve (12) month periods unless either party provides written notice of non-renewal at least fifteen (15) days prior to the end of the then-current term. Fees for any renewal term may increase by up to ten percent (10%).
+
+Section 5 - Termination
+Provider may terminate this Agreement for convenience upon ten (10) days' prior written notice to Customer. Either party may terminate this Agreement if the other party materially breaches it and fails to cure the breach within thirty (30) days after written notice. Upon termination, Customer shall cease all use of the Services.
+
+Section 6 - Confidentiality
+Each party shall protect the other party's Confidential Information using no less than reasonable care and shall not disclose it except to employees and contractors with a need to know. Confidential Information does not include information that is or becomes publicly available through no fault of the receiving party, was already known to the receiving party, or is independently developed. These obligations survive for five (5) years after termination, provided that trade secrets shall be protected for so long as they remain trade secrets.
+
+Section 7 - Warranties and Disclaimers
+THE SERVICES ARE PROVIDED "AS IS" AND PROVIDER EXPRESSLY DISCLAIMS ANY AND ALL WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT.
+
+Section 8 - Indemnification
+Customer shall defend, indemnify and hold harmless Provider and its affiliates, officers and employees from and against any and all claims, losses, damages, liabilities, costs and expenses arising out of or relating to Customer's use of the Services or Customer Data.
+
+Section 9 - Limitation of Liability
+In no event shall Provider's aggregate liability arising out of or related to this Agreement exceed the fees paid by Customer in the three (3) months preceding the event giving rise to the claim. Neither party shall be liable for any indirect, incidental, special or consequential damages.
+
+Section 10 - Governing Law
+This Agreement shall be governed by the laws of the State of Delaware, without regard to its conflict of laws rules, and any dispute shall be resolved exclusively in the state or federal courts located in Wilmington, Delaware.
+
+Section 11 - General
+11.1 Assignment. Neither party may assign this Agreement without the prior written consent of the other party, which shall not be unreasonably withheld, except to a successor in connection with a merger or sale of substantially all of its assets.
+11.2 Notices. All notices under this Agreement shall be in writing and shall be deemed given when delivered personally or sent by recognized overnight courier to the address set forth in the Order Form.
+11.3 Force Majeure. Neither party shall be liable for any delay or failure to perform caused by events beyond its reasonable control, including acts of God, fire, flood or pandemic.
+11.4 Entire Agreement. This Agreement, together with all Order Forms, constitutes the entire agreement between the parties and supersedes all prior proposals and understandings.

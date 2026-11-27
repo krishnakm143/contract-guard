@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "contractguard"
+version = "0.1.0"
+description = "AI contract review: clause extraction, risk scoring against a YAML playbook, and redline suggestions."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Udit Mishra" }]
+requires-python = ">=3.11"
+keywords = ["legal-tech", "contract-review", "nlp", "langgraph", "llm", "scikit-learn"]
+classifiers = [
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Text Processing :: Linguistic",
+]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.27",
+  "pydantic>=2.5",
+  "numpy>=1.26",
+  "scikit-learn>=1.4",
+  "pyyaml>=6.0",
+  "langgraph>=0.2",
+  "anthropic>=0.40",
+  "httpx>=0.27",
+]
+
+[project.urls]
+Homepage = "https://github.com/krishnakm143/contract-guard"
+Repository = "https://github.com/krishnakm143/contract-guard"
+Issues = "https://github.com/krishnakm143/contract-guard/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5", "httpx>=0.27"]
+
+[project.scripts]
+contractguard = "contractguard.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contractguard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]

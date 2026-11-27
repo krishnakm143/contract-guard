@@ -1,0 +1,276 @@
+# ContractGuard default review playbook.
+#
+# A playbook encodes a legal team's negotiation positions as data, so reviewers can
+# tune risk appetite without touching code. Each rule targets one clause type and fires
+# when ALL of its conditions hold:
+#   match_any:  at least one regex must match            (case-insensitive)
+#   match_none: no regex may match                        (case-insensitive)
+#   numbers:    at least one numeric test must pass, e.g. {unit: days, op: lt, value: 30, near: notice}
+#               units: days | months | years | hours | percent; `near` is a regex that must occur
+#               within ~80 characters of the number.
+#   scope:      clause (default; evaluated per clause) | contract (evaluated once over all
+#               clauses of that type concatenated - use for "is X present anywhere?" checks)
+# Redline text may use {party} placeholders filled from the contract where possible.
+
+name: default-commercial-v1
+description: Balanced commercial positions for a mid-market company reviewing inbound paper.
+perspective: We are the party receiving the contract (customer / recipient / employee side).
+
+severity_weights: {high: 10, medium: 5, low: 2}
+# Below this classifier probability, clauses are escalated to LLM refinement.
+low_confidence_threshold: 0.55
+
+rules:
+  - id: uncapped_liability
+    clause_type: limitation_of_liability
+    severity: high
+    title: Uncapped liability
+    match_none: ['\bexceed', '\bcap(ped)?\b', 'limited to (the|an|amounts?|\$)', 'maximum (aggregate )?liability', 'in excess of']
+    rationale: Liability is not subject to any monetary cap, exposing the business to unlimited damages including consequential losses.
+    redline: >-
+      Except for a party's indemnification obligations or wilful misconduct, each party's aggregate liability
+      arising out of or relating to this Agreement shall not exceed the total fees paid or payable in the twelve (12)
+      months preceding the event giving rise to the claim, and neither party shall be liable for indirect,
+      incidental or consequential damages.
+
+  - id: liability_cap_low
+    clause_type: limitation_of_liability
+    severity: medium
+    title: Liability cap below 12 months of fees
+    numbers:
+      - {unit: months, op: lt, value: 12, near: 'fees|amounts? paid'}
+    rationale: The counterparty's cap is set below the market-standard 12 months of fees, leaving recoverable damages too low to matter.
+    redline: >-
+      In no event shall either party's aggregate liability exceed the total fees paid or payable by Customer in the
+      twelve (12) months preceding the event giving rise to the claim.
+
+  - id: one_sided_indemnification
+    clause_type: indemnification
+    severity: high
+    title: One-sided, broad indemnification
+    match_any: ['indemnif(y|ies)']
+    match_none: ['each party', 'either party', 'mutual', 'indemnifying party', 'both parties']
+    rationale: Only one party indemnifies, and the scope ("any and all claims ... arising out of use") is not limited to third-party claims or fault.
+    redline: >-
+      Each party (the "Indemnifying Party") shall defend and indemnify the other party against third-party claims to
+      the extent arising from the Indemnifying Party's breach of this Agreement, gross negligence or wilful
+      misconduct, subject to prompt notice and reasonable cooperation.
+
+  - id: auto_renewal_short_notice
+    clause_type: auto_renewal
+    severity: medium
+    title: Auto-renewal with < 30 days opt-out notice
+    numbers:
+      - {unit: days, op: lt, value: 30, near: 'notice|non-renewal|cancel'}
+    rationale: The opt-out window is shorter than 30 days, making it easy to miss and be locked into another full term.
+    redline: >-
+      This Agreement shall renew for successive twelve (12) month terms unless either party gives written notice of
+      non-renewal at least sixty (60) days before the end of the then-current term. Provider shall send a renewal
+      reminder no later than ninety (90) days before each renewal date.
+
+  - id: auto_renewal_no_opt_out
+    clause_type: auto_renewal
+    severity: high
+    title: Evergreen renewal without opt-out
+    match_none: ['notice', 'non-renewal', 'cancel', 'terminat']
+    rationale: The agreement renews indefinitely and provides no mechanism to opt out of renewal.
+    redline: >-
+      This Agreement shall renew for successive one (1) year terms unless either party gives written notice of
+      non-renewal at least sixty (60) days before the end of the then-current term.
+
+  - id: renewal_price_uplift
+    clause_type: auto_renewal
+    severity: low
+    title: Uncapped or high renewal price increase
+    match_any: ['(increase|adjust)']
+    numbers:
+      - {unit: percent, op: gt, value: 5, near: 'increase|adjust|uplift'}
+    rationale: Renewal pricing can increase by more than 5% per term.
+    redline: Fees for any renewal term shall not increase by more than the lesser of three percent (3%) or CPI over the fees for the prior term.
+
+  - id: termination_convenience_one_sided
+    clause_type: termination
+    severity: medium
+    title: One-sided termination for convenience
+    match_any: ['may terminate[^.]{0,80}(for convenience|for any reason|for no reason|without cause|at any time)']
+    match_none: ['(either|each) party may terminate[^.]{0,80}(for convenience|for any reason|without cause|at any time)', 'mutual']
+    rationale: Only the counterparty may walk away without cause, creating an asymmetric commitment.
+    redline: >-
+      Either party may terminate this Agreement for convenience upon sixty (60) days' prior written notice to the
+      other party; upon such termination by Provider, Provider shall refund any prepaid fees for the remainder of the term.
+
+  - id: termination_short_notice
+    clause_type: termination
+    severity: low
+    title: Termination notice period under 30 days
+    numbers:
+      - {unit: days, op: lt, value: 30, near: 'notice'}
+    rationale: A notice period under 30 days leaves insufficient time to transition services or find a replacement.
+    redline: Any termination for convenience shall require at least sixty (60) days' prior written notice.
+
+  - id: confidentiality_perpetual
+    clause_type: confidentiality
+    severity: medium
+    title: Perpetual confidentiality obligations
+    match_any: ['perpetu', 'indefinite', 'in perpetuity', 'forever']
+    rationale: Confidentiality obligations never expire for all information, not just trade secrets, creating open-ended compliance burden.
+    redline: >-
+      The obligations in this Section shall continue for three (3) years following termination of this Agreement,
+      except with respect to trade secrets, which shall be protected for so long as they remain trade secrets under
+      applicable law.
+
+  - id: confidentiality_no_exclusions
+    clause_type: confidentiality
+    scope: contract
+    severity: medium
+    title: Confidentiality lacks standard exclusions
+    match_none: ['publicly available', 'public domain', 'available to the public', 'already known', 'in the possession', 'independently developed', 'rightfully (received|obtained)']
+    rationale: No carve-outs for public, previously known or independently developed information - every piece of information exchanged becomes restricted.
+    redline: >-
+      Confidential Information does not include information that (a) is or becomes publicly available through no
+      fault of the Receiving Party, (b) was known to the Receiving Party before disclosure, (c) is received from a
+      third party without restriction, or (d) is independently developed without use of the Confidential Information.
+
+  - id: non_compete_long
+    clause_type: non_compete
+    severity: high
+    title: Non-compete longer than 12 months
+    numbers:
+      - {unit: months, op: gt, value: 12}
+      - {unit: years, op: gt, value: 1}
+    rationale: Restrictive covenants beyond 12 months are frequently unenforceable and materially restrict future business.
+    redline: The restrictions in this Section shall apply during the term and for no more than twelve (12) months thereafter, and only within the specific market in which the parties actually compete.
+
+  - id: non_compete_broad_geography
+    clause_type: non_compete
+    severity: medium
+    title: Worldwide non-compete
+    match_any: ['worldwide', 'anywhere in the world', 'any country', 'globally', 'throughout the world']
+    rationale: A global geographic scope is rarely reasonable and is a common ground for unenforceability.
+    redline: The restriction shall be limited to the geographic markets in which the Disclosing Party actively conducts business as of the Effective Date.
+
+  - id: ip_assignment_overbroad
+    clause_type: ip_assignment
+    severity: high
+    title: Overbroad IP assignment
+    match_any: ['whether or not (during|related|using)', 'prior inventions', 'outside (of )?(normal )?working hours', 'regardless of whether', 'at any time during (his|her|their) (life|lifetime)']
+    rationale: Assignment reaches inventions made on personal time, unrelated to the business, or created before the engagement.
+    redline: >-
+      The Employee assigns to the Company all inventions conceived during the period of employment that (a) relate
+      to the Company's business or actual or demonstrably anticipated research, or (b) result from work performed
+      for the Company. This assignment does not apply to inventions developed entirely on the Employee's own time
+      without use of Company resources, nor to prior inventions listed in Exhibit A, which remain the Employee's property.
+
+  - id: late_interest_high
+    clause_type: payment_terms
+    severity: medium
+    title: Late-payment interest above 1.5% per month
+    numbers:
+      - {unit: percent, op: gt, value: 1.5, near: 'month|interest|overdue|late'}
+    rationale: Late-payment interest above 1.5% per month (18% APR) is above market and may exceed statutory limits.
+    redline: Undisputed overdue amounts shall accrue interest at the lesser of one percent (1%) per month or the maximum rate permitted by law, after written notice and a fifteen (15) day cure period.
+
+  - id: payment_due_short
+    clause_type: payment_terms
+    severity: low
+    title: Payment due in under 15 days
+    numbers:
+      - {unit: days, op: lt, value: 15, near: 'invoice|due|payable|pay'}
+    rationale: Payment windows shorter than 15 days conflict with typical accounts-payable cycles.
+    redline: Customer shall pay undisputed invoices within thirty (30) days of receipt.
+
+  - id: data_breach_notice_missing
+    clause_type: data_protection
+    scope: contract
+    severity: high
+    title: No breach notification obligation
+    match_none: ['breach', 'notify', 'notification', 'incident']
+    rationale: The processor is not required to notify of personal data breaches, which undermines regulatory notification duties.
+    redline: Provider shall notify Customer without undue delay, and in any event within forty-eight (48) hours, after becoming aware of any Personal Data Breach, and shall provide all information reasonably required to meet Customer's notification obligations.
+
+  - id: data_breach_notice_slow
+    clause_type: data_protection
+    severity: medium
+    title: Breach notification slower than 72 hours
+    numbers:
+      - {unit: hours, op: gt, value: 72, near: 'breach|notif'}
+      - {unit: days, op: gt, value: 3, near: 'breach|notif'}
+    rationale: Notice windows longer than 72 hours make it impossible to meet GDPR-style regulatory deadlines.
+    redline: Provider shall notify Customer within forty-eight (48) hours after becoming aware of a Personal Data Breach.
+
+  - id: warranty_disclaimer_all
+    clause_type: warranty
+    severity: medium
+    title: All warranties disclaimed
+    match_any: ['\bas[- ]is\b', 'disclaims? (any and )?all (other )?warranties']
+    match_none: ['warrants that', 'represents and warrants that']
+    rationale: The counterparty gives no performance warranty at all, leaving no contractual remedy if the service fails.
+    redline: >-
+      Provider warrants that the Services will perform materially in accordance with the Documentation. If they do
+      not, Provider shall use commercially reasonable efforts to correct the non-conformity and, failing that within
+      thirty (30) days, Customer may terminate and receive a refund of prepaid fees for the remaining term.
+
+  - id: assignment_without_consent
+    clause_type: assignment
+    severity: medium
+    title: Counterparty may assign without consent
+    match_any: ['may (freely )?assign[^.]{0,120}without[^.]{0,40}consent']
+    match_none: ['neither party may assign', '(either|each) party may assign']
+    rationale: The counterparty can transfer the contract (e.g. to a competitor) without your approval.
+    redline: Neither party may assign this Agreement without the prior written consent of the other party, not to be unreasonably withheld, except to a successor in a merger or sale of substantially all assets that assumes this Agreement in writing.
+
+  - id: governing_law_nonpreferred
+    clause_type: governing_law
+    severity: low
+    title: Non-preferred governing law / forum
+    match_none: ['Delaware', 'New York', 'California', 'England and Wales']
+    rationale: Disputes would be governed by a jurisdiction outside the playbook's preferred list, increasing cost and uncertainty.
+    redline: This Agreement shall be governed by the laws of the State of Delaware, without regard to conflict of laws principles, and the parties submit to the exclusive jurisdiction of the courts located in Wilmington, Delaware.
+
+# Contract-type specific checklist for missing-clause detection.
+required_clauses:
+  nda:
+    confidentiality: {severity: high, rationale: "An NDA without confidentiality obligations does not protect anything."}
+    governing_law: {severity: low, rationale: "Without a governing law clause, enforcement venue and law are uncertain."}
+    termination: {severity: low, rationale: "The agreement should state its term and how obligations end."}
+  saas_msa:
+    limitation_of_liability: {severity: high, rationale: "Without a liability cap both sides face unlimited exposure."}
+    indemnification: {severity: medium, rationale: "IP infringement indemnity is market standard for SaaS."}
+    termination: {severity: medium, rationale: "Exit rights and post-termination data return must be defined."}
+    confidentiality: {severity: medium, rationale: "Customer data and business information need contractual protection."}
+    data_protection: {severity: high, rationale: "A SaaS provider processing customer data needs a DPA / data protection clause (security, breach notice, sub-processors)."}
+    payment_terms: {severity: low, rationale: "Fees and invoicing should be stated explicitly."}
+    warranty: {severity: low, rationale: "A baseline performance warranty gives a remedy if the service fails."}
+    governing_law: {severity: low, rationale: "Without a governing law clause, enforcement venue and law are uncertain."}
+  employment:
+    payment_terms: {severity: high, rationale: "Compensation must be stated."}
+    termination: {severity: medium, rationale: "Termination rights and notice must be defined."}
+    confidentiality: {severity: medium, rationale: "Employer confidential information must be protected."}
+    ip_assignment: {severity: medium, rationale: "Ownership of work product must be assigned to the employer."}
+    governing_law: {severity: low, rationale: "Without a governing law clause, enforcement venue and law are uncertain."}
+  generic:
+    governing_law: {severity: low, rationale: "Without a governing law clause, enforcement venue and law are uncertain."}
+    termination: {severity: low, rationale: "The agreement should state how it ends."}
+missing_clause_templates:
+  data_protection: >-
+    Provider shall process Customer Personal Data only on Customer's documented instructions and in compliance with
+    applicable Data Protection Laws, implement appropriate technical and organisational security measures, notify
+    Customer within forty-eight (48) hours of any Personal Data Breach, and not engage sub-processors without prior
+    written notice. The parties' Data Processing Addendum is incorporated by reference.
+  limitation_of_liability: >-
+    Each party's aggregate liability shall not exceed the fees paid or payable in the twelve (12) months preceding
+    the claim, and neither party shall be liable for indirect or consequential damages.
+  indemnification: >-
+    Provider shall defend Customer against any third-party claim alleging that the Services infringe that party's
+    intellectual property rights and pay any resulting damages finally awarded.
+  confidentiality: >-
+    Each party shall protect the other's Confidential Information with at least reasonable care and use it only to
+    perform this Agreement, subject to standard exclusions.
+  governing_law: This Agreement shall be governed by the laws of the State of Delaware.
+  termination: >-
+    Either party may terminate this Agreement for material breach not cured within thirty (30) days of written notice.
+  payment_terms: Customer shall pay undisputed invoices within thirty (30) days of receipt.
+  warranty: Provider warrants that the Services will perform materially in accordance with the Documentation.
+  ip_assignment: >-
+    The Employee assigns to the Company all inventions conceived during employment that relate to the Company's
+    business or result from work performed for the Company.

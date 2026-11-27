@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    image: contractguard:latest
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - CONTRACTGUARD_PLAYBOOK=/app/playbooks/default_playbook.yaml
+    volumes:
+      # Mount a playbook directory to tune risk positions without rebuilding the image.
+      - ./src/contractguard/resources:/app/playbooks:ro
+    restart: unless-stopped

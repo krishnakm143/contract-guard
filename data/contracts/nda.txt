@@ -1,0 +1,30 @@
+NON-DISCLOSURE AGREEMENT
+
+This Non-Disclosure Agreement (the "Agreement") is entered into as of March 3, 2026 (the "Effective Date") by and between Halcyon Robotics Corp., a Delaware corporation (the "Disclosing Party"), and Bluepeak Software LLC, a Texas limited liability company (the "Receiving Party"). The parties wish to explore a potential technology partnership (the "Purpose").
+
+1. DEFINITIONS
+"Confidential Information" means all technical, financial and business information disclosed by the Disclosing Party to the Receiving Party, whether orally, visually or in writing, including source code, product roadmaps, pricing, customer lists and know-how, whether or not marked as confidential.
+
+2. CONFIDENTIALITY OBLIGATIONS
+The Receiving Party shall hold all Confidential Information in strict confidence and shall not disclose it to any third party or use it for any purpose other than the Purpose. The Receiving Party shall restrict access to Confidential Information to those of its employees who need to know it and who are bound by written obligations no less protective than this Agreement. The obligations of confidentiality under this Section shall survive in perpetuity and shall bind the Receiving Party's employees, agents and contractors.
+
+3. TERM AND TERMINATION
+This Agreement commences on the Effective Date and continues for two (2) years. Either party may terminate this Agreement at any time upon thirty (30) days' written notice to the other party. Upon termination, the Receiving Party shall promptly return or destroy all Confidential Information in its possession.
+
+4. NON-COMPETITION
+During the term of this Agreement and for a period of two (2) years thereafter, the Receiving Party shall not, directly or indirectly, develop, market or sell any product that competes with the products of the Disclosing Party anywhere in the world.
+
+5. LIABILITY
+The Receiving Party's liability for any breach of this Agreement shall be unlimited and shall include all direct, indirect and consequential damages, including lost profits, suffered by the Disclosing Party.
+
+6. REMEDIES
+The Receiving Party acknowledges that unauthorized disclosure may cause irreparable harm for which monetary damages would be inadequate, and agrees that the Disclosing Party shall be entitled to seek injunctive relief without the necessity of posting a bond.
+
+7. GOVERNING LAW
+This Agreement shall be governed by and construed in accordance with the laws of the Republic of Singapore, without regard to its conflict of laws principles, and the parties submit to the exclusive jurisdiction of the courts of Singapore.
+
+8. ASSIGNMENT
+The Disclosing Party may assign this Agreement at any time without the consent of the Receiving Party. The Receiving Party may not assign or transfer this Agreement without the prior written consent of the Disclosing Party.
+
+9. ENTIRE AGREEMENT
+This Agreement constitutes the entire agreement between the parties with respect to its subject matter and supersedes all prior agreements and understandings, whether written or oral. This Agreement may be executed in counterparts.
