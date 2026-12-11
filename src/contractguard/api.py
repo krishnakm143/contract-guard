@@ -9,13 +9,14 @@ GET  /health          liveness + mode
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
-from .pipeline import ContractReviewer
+from .pipeline import ContractReviewer, EmptyContractError
 from .report import render_html
 from .schemas import ReviewReport
 
@@ -31,6 +32,9 @@ app = FastAPI(
 class ReviewRequest(BaseModel):
     text: str = Field(..., min_length=20, description="Plain-text contract")
     document_name: str = Field("contract", max_length=200)
+    perspective: Literal["customer", "provider"] = Field(
+        "customer", description="Side you review for: customer (recipient / employee) or provider (discloser / employer)"
+    )
 
 
 @lru_cache(maxsize=1)
@@ -41,7 +45,10 @@ def get_reviewer() -> ContractReviewer:
 def _review(req: ReviewRequest) -> ReviewReport:
     if len(req.text) > MAX_CHARS:
         raise HTTPException(status_code=413, detail=f"contract exceeds {MAX_CHARS} characters")
-    return get_reviewer().review(req.text, document_name=req.document_name)
+    try:
+        return get_reviewer().review(req.text, document_name=req.document_name, perspective=req.perspective)
+    except EmptyContractError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/health")

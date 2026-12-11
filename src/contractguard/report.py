@@ -49,6 +49,7 @@ def render_text(report: ReviewReport, color: bool | None = None, width: int = 96
     header = [
         f"Document      : {report.document_name}",
         f"Contract type : {report.contract_type} (confidence {report.contract_type_confidence:.2f})",
+        f"Reviewed as   : {report.perspective}",
         f"Overall risk  : {grade}  " + _bar(report.risk_score, s),
         "Issues        : "
         + s(f"{counts['high']} high", _SEV_COLOR["high"]) + "  "
@@ -94,6 +95,7 @@ def render_text(report: ReviewReport, color: bool | None = None, width: int = 96
 
     timing = "  ".join(f"{k}={v:.1f}ms" for k, v in report.node_timings_ms.items())
     box("Pipeline", _wrap(" -> ".join(report.graph_path), inner) + _wrap(timing, inner))
+    out.append(s.dim("ContractGuard is a review aid, not legal advice."))
     return "\n".join(out)
 
 
@@ -149,8 +151,10 @@ def render_html(report: ReviewReport) -> str:
         "<meta name='viewport' content='width=device-width,initial-scale=1'>",
         f"<title>ContractGuard - {e(report.document_name)}</title><style>{_CSS}</style></head><body><main>",
         f"<h1>Contract review: {e(report.document_name)}</h1>",
-        f"<div class='mute'>Type <b>{e(report.contract_type)}</b> &middot; playbook <b>{e(report.playbook_name)}</b>"
+        f"<div class='mute'>Type <b>{e(report.contract_type)}</b> &middot; reviewed as <b>{e(report.perspective)}</b>"
+        f" &middot; playbook <b>{e(report.playbook_name)}</b>"
         f" &middot; {e(report.llm_mode)}</div>",
+        "<p class='mute'>Review aid only, not legal advice.</p>",
         "<h2>Overview</h2><div class='grid'>",
         f"<div class='card kpi'><div class='v'>{report.risk_score}/100</div><div class='l'>Risk score "
         f"&middot; {e(report.risk_grade)}</div><div class='meter'><div style='width:{report.risk_score}%;"

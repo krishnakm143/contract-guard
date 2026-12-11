@@ -32,6 +32,7 @@ def _merge(a: dict[str, float], b: dict[str, float]) -> dict[str, float]:
 class ReviewState(TypedDict, total=False):
     text: str
     document_name: str
+    perspective: str
     contract_type: str
     contract_type_confidence: float
     segments: list[Segment]
@@ -84,7 +85,7 @@ def build_graph(reviewer: ContractReviewer):
         return {"clauses": reviewer.refine(state["clauses"], state["low_confidence"])}
 
     def risk_node(state: ReviewState) -> dict[str, Any]:
-        return {"findings": reviewer.score_risks(state["clauses"])}
+        return {"findings": reviewer.score_risks(state["clauses"], state.get("perspective"))}
 
     def redline_node(state: ReviewState) -> dict[str, Any]:
         findings = [f.model_copy() for f in state["findings"]]
@@ -92,7 +93,7 @@ def build_graph(reviewer: ContractReviewer):
         return {"findings": findings}
 
     def missing_node(state: ReviewState) -> dict[str, Any]:
-        return {"missing": reviewer.detect_missing(state["contract_type"], state["clauses"])}
+        return {"missing": reviewer.detect_missing(state["contract_type"], state["clauses"], state.get("perspective"))}
 
     def report_node(state: ReviewState) -> dict[str, Any]:
         findings = state.get("findings", [])
@@ -105,6 +106,7 @@ def build_graph(reviewer: ContractReviewer):
             clauses=state["clauses"],
             findings=findings,
             missing=state.get("missing", []),
+            perspective=state.get("perspective"),
         )
         return {"report": report}
 
