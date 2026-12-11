@@ -26,5 +26,11 @@ jobs:
         run: ruff check src tests
       - name: Test
         run: pytest -q
-      - name: Evaluate
+      - name: Evaluate (classification, sample contracts, adversarial robustness)
         run: python -m contractguard.evaluate
+      - name: CLI smoke (both perspectives, HTML + tracked-changes .docx)
+        run: |
+          mkdir -p reports
+          contractguard review data/contracts/saas_msa.txt --no-color --html reports/msa.html --docx reports/msa.docx
+          contractguard review data/contracts/saas_msa.txt --as provider --json > reports/msa_provider.json
+          python -c "import zipfile; assert zipfile.ZipFile('reports/msa.docx').testzip() is None"
