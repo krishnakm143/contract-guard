@@ -40,6 +40,11 @@ def cmd_review(args: argparse.Namespace) -> int:
     if args.html:
         Path(args.html).write_text(render_html(report), encoding="utf-8")
         print(f"\nHTML report written to {args.html}", file=sys.stderr)
+    if args.docx:
+        from .docx_export import render_docx
+
+        Path(args.docx).write_bytes(render_docx(report))
+        print(f"Tracked-changes redline written to {args.docx}", file=sys.stderr)
     if args.fail_on is not None and report.risk_score >= args.fail_on:
         return 1
     return 0
@@ -85,6 +90,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("file")
     r.add_argument("--playbook", help="path to a custom YAML playbook")
     r.add_argument("--html", metavar="OUT", help="also write an HTML report")
+    r.add_argument("--docx", metavar="OUT", help="also write a .docx with redlines as tracked changes")
     r.add_argument("--as", dest="perspective", choices=["customer", "provider"], default="customer",
                    help="side to review for (default: customer)")
     r.add_argument("--json", action="store_true", help="print the JSON report instead of text")
