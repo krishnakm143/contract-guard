@@ -27,7 +27,9 @@ def build_pipeline() -> Pipeline:
             ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, min_df=2)),
         ]
     )
-    clf = LogisticRegression(C=8.0, max_iter=2000, class_weight="balanced")
+    # scikit-learn 1.10 renamed the inverse-regularisation C to alpha = 1 / C (same model, same results).
+    strength = {"alpha": 1 / 8.0} if "alpha" in LogisticRegression().get_params() else {"C": 8.0}
+    clf = LogisticRegression(**strength, max_iter=2000, class_weight="balanced")
     return Pipeline([("features", features), ("clf", clf)])
 
 
