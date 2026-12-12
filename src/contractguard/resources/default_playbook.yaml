@@ -10,11 +10,27 @@
 #               within ~80 characters of the number.
 #   scope:      clause (default; evaluated per clause) | contract (evaluated once over all
 #               clauses of that type concatenated - use for "is X present anywhere?" checks)
-# Redline text may use {party} placeholders filled from the contract where possible.
+#   perspectives: which reviewing side the rule protects (customer | provider; default both).
+#               Review as either side with `contractguard review --as provider` or the API's
+#               `perspective` field; rules for the other side are skipped.
+#   adverse_actor: us | counterparty. For asymmetric obligations, the rule fires only when the
+#               party named before the matched action is that side ("Customer shall indemnify"
+#               is adverse to the customer, favourable to the provider). Parties are resolved
+#               with `party_aliases`; if no party can be resolved the rule fires (conservative).
 
 name: default-commercial-v1
 description: Balanced commercial positions for a mid-market company reviewing inbound paper.
-perspective: We are the party receiving the contract (customer / recipient / employee side).
+perspective: >-
+  Default review side is "customer" (customer / recipient / employee). Pass perspective "provider" to review as
+  the provider / discloser / employer side.
+
+# Defined terms that identify each side of the deal (case-insensitive, whole words).
+party_aliases:
+  customer: [Customer, Client, Licensee, Subscriber, Buyer, Purchaser, Receiving Party, Recipient, Employee]
+  provider: [Provider, Service Provider, Vendor, Supplier, Licensor, Seller, Disclosing Party, Company, Employer]
+
+# Clause types expected once per contract; duplicates are flagged as potentially conflicting.
+single_instance_clauses: [governing_law, limitation_of_liability, auto_renewal]
 
 severity_weights: {high: 10, medium: 5, low: 2}
 # Below this classifier probability, clauses are escalated to LLM refinement.
@@ -35,6 +51,7 @@ rules:
 
   - id: liability_cap_low
     clause_type: limitation_of_liability
+    perspectives: [customer]
     severity: medium
     title: Liability cap below 12 months of fees
     numbers:
@@ -46,11 +63,12 @@ rules:
 
   - id: one_sided_indemnification
     clause_type: indemnification
+    adverse_actor: us
     severity: high
-    title: One-sided, broad indemnification
+    title: One-sided indemnification by us
     match_any: ['indemnif(y|ies)']
     match_none: ['each party', 'either party', 'mutual', 'indemnifying party', 'both parties']
-    rationale: Only one party indemnifies, and the scope ("any and all claims ... arising out of use") is not limited to third-party claims or fault.
+    rationale: Only our side indemnifies, and the scope ("any and all claims ... arising out of use") is not limited to third-party claims or fault.
     redline: >-
       Each party (the "Indemnifying Party") shall defend and indemnify the other party against third-party claims to
       the extent arising from the Indemnifying Party's breach of this Agreement, gross negligence or wilful
@@ -58,6 +76,7 @@ rules:
 
   - id: auto_renewal_short_notice
     clause_type: auto_renewal
+    perspectives: [customer]
     severity: medium
     title: Auto-renewal with < 30 days opt-out notice
     numbers:
@@ -70,6 +89,7 @@ rules:
 
   - id: auto_renewal_no_opt_out
     clause_type: auto_renewal
+    perspectives: [customer]
     severity: high
     title: Evergreen renewal without opt-out
     match_none: ['notice', 'non-renewal', 'cancel', 'terminat']
@@ -80,6 +100,7 @@ rules:
 
   - id: renewal_price_uplift
     clause_type: auto_renewal
+    perspectives: [customer]
     severity: low
     title: Uncapped or high renewal price increase
     match_any: ['(increase|adjust)']
@@ -90,8 +111,9 @@ rules:
 
   - id: termination_convenience_one_sided
     clause_type: termination
+    adverse_actor: counterparty
     severity: medium
-    title: One-sided termination for convenience
+    title: Only the counterparty may terminate for convenience
     match_any: ['may terminate[^.]{0,80}(for convenience|for any reason|for no reason|without cause|at any time)']
     match_none: ['(either|each) party may terminate[^.]{0,80}(for convenience|for any reason|without cause|at any time)', 'mutual']
     rationale: Only the counterparty may walk away without cause, creating an asymmetric commitment.
@@ -151,6 +173,7 @@ rules:
 
   - id: ip_assignment_overbroad
     clause_type: ip_assignment
+    perspectives: [customer]
     severity: high
     title: Overbroad IP assignment
     match_any: ['whether or not (during|related|using)', 'prior inventions', 'outside (of )?(normal )?working hours', 'regardless of whether', 'at any time during (his|her|their) (life|lifetime)']
@@ -163,6 +186,7 @@ rules:
 
   - id: late_interest_high
     clause_type: payment_terms
+    perspectives: [customer]
     severity: medium
     title: Late-payment interest above 1.5% per month
     numbers:
@@ -172,6 +196,7 @@ rules:
 
   - id: payment_due_short
     clause_type: payment_terms
+    perspectives: [customer]
     severity: low
     title: Payment due in under 15 days
     numbers:
@@ -181,6 +206,7 @@ rules:
 
   - id: data_breach_notice_missing
     clause_type: data_protection
+    perspectives: [customer]
     scope: contract
     severity: high
     title: No breach notification obligation
@@ -190,6 +216,7 @@ rules:
 
   - id: data_breach_notice_slow
     clause_type: data_protection
+    perspectives: [customer]
     severity: medium
     title: Breach notification slower than 72 hours
     numbers:
@@ -200,6 +227,7 @@ rules:
 
   - id: warranty_disclaimer_all
     clause_type: warranty
+    perspectives: [customer]
     severity: medium
     title: All warranties disclaimed
     match_any: ['\bas[- ]is\b', 'disclaims? (any and )?all (other )?warranties']
@@ -212,6 +240,7 @@ rules:
 
   - id: assignment_without_consent
     clause_type: assignment
+    adverse_actor: counterparty
     severity: medium
     title: Counterparty may assign without consent
     match_any: ['may (freely )?assign[^.]{0,120}without[^.]{0,40}consent']
@@ -227,6 +256,50 @@ rules:
     rationale: Disputes would be governed by a jurisdiction outside the playbook's preferred list, increasing cost and uncertainty.
     redline: This Agreement shall be governed by the laws of the State of Delaware, without regard to conflict of laws principles, and the parties submit to the exclusive jurisdiction of the courts located in Wilmington, Delaware.
 
+  # ---- provider-side positions (run only with perspective: provider) ----
+  - id: liability_cap_high
+    clause_type: limitation_of_liability
+    perspectives: [provider]
+    severity: medium
+    title: Liability cap above 12 months of fees
+    numbers:
+      - {unit: months, op: gt, value: 12, near: 'fees|amounts? paid'}
+    rationale: A cap above 12 months of fees exposes the provider to damages out of proportion to the revenue from the deal.
+    redline: >-
+      In no event shall either party's aggregate liability exceed the total fees paid or payable by Customer in the
+      twelve (12) months preceding the event giving rise to the claim.
+
+  - id: payment_terms_long
+    clause_type: payment_terms
+    perspectives: [provider]
+    severity: medium
+    title: Payment due later than 45 days
+    numbers:
+      - {unit: days, op: gt, value: 45, near: 'invoice|due|payable|pay'}
+    rationale: Payment windows beyond 45 days strain the provider's cash flow and delay any remedy for non-payment.
+    redline: Customer shall pay all undisputed invoices within thirty (30) days of the invoice date.
+
+  - id: warranty_overbroad
+    clause_type: warranty
+    perspectives: [provider]
+    severity: medium
+    title: Warranty of error-free or uninterrupted service
+    match_any: ['warrants?[^.]{0,120}(error[- ]free|uninterrupted|free (of|from) (all )?(defects|errors|bugs))']
+    rationale: No software is error-free or always available; this warranty is breached from day one and invites claims.
+    redline: >-
+      Provider warrants that the Services will perform materially in accordance with the Documentation. Provider does
+      not warrant that the Services will be uninterrupted or error-free.
+
+  - id: breach_notice_too_fast
+    clause_type: data_protection
+    perspectives: [provider]
+    severity: medium
+    title: Breach notification deadline under 24 hours
+    numbers:
+      - {unit: hours, op: lt, value: 24, near: 'breach|notif'}
+    rationale: A sub-24-hour notice deadline is hard to meet while an incident is still being scoped, and missing it is itself a breach.
+    redline: Provider shall notify Customer without undue delay, and in any event within forty-eight (48) hours, after confirming a Personal Data Breach affecting Customer Personal Data.
+
 # Contract-type specific checklist for missing-clause detection.
 required_clauses:
   nda:
@@ -235,12 +308,12 @@ required_clauses:
     termination: {severity: low, rationale: "The agreement should state its term and how obligations end."}
   saas_msa:
     limitation_of_liability: {severity: high, rationale: "Without a liability cap both sides face unlimited exposure."}
-    indemnification: {severity: medium, rationale: "IP infringement indemnity is market standard for SaaS."}
+    indemnification: {severity: medium, rationale: "IP infringement indemnity is market standard for SaaS.", perspectives: [customer]}
     termination: {severity: medium, rationale: "Exit rights and post-termination data return must be defined."}
     confidentiality: {severity: medium, rationale: "Customer data and business information need contractual protection."}
     data_protection: {severity: high, rationale: "A SaaS provider processing customer data needs a DPA / data protection clause (security, breach notice, sub-processors)."}
     payment_terms: {severity: low, rationale: "Fees and invoicing should be stated explicitly."}
-    warranty: {severity: low, rationale: "A baseline performance warranty gives a remedy if the service fails."}
+    warranty: {severity: low, rationale: "A baseline performance warranty gives a remedy if the service fails.", perspectives: [customer]}
     governing_law: {severity: low, rationale: "Without a governing law clause, enforcement venue and law are uncertain."}
   employment:
     payment_terms: {severity: high, rationale: "Compensation must be stated."}

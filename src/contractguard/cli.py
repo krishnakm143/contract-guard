@@ -16,13 +16,23 @@ def _reviewer(playbook: str | None):
 
 
 def cmd_review(args: argparse.Namespace) -> int:
+    from .pipeline import EmptyContractError
     from .report import render_html, render_text
 
     path = Path(args.file)
     if not path.is_file():
         print(f"error: {path} not found", file=sys.stderr)
         return 2
-    report = _reviewer(args.playbook).review(path.read_text(encoding="utf-8"), document_name=path.name)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        print(f"error: {path} is not UTF-8 text (convert PDF/DOCX to plain text first)", file=sys.stderr)
+        return 2
+    try:
+        report = _reviewer(args.playbook).review(text, document_name=path.name, perspective=args.perspective)
+    except EmptyContractError as exc:
+        print(f"error: {path}: {exc}", file=sys.stderr)
+        return 2
     if args.json:
         print(report.model_dump_json(indent=2))
     else:
@@ -30,6 +40,11 @@ def cmd_review(args: argparse.Namespace) -> int:
     if args.html:
         Path(args.html).write_text(render_html(report), encoding="utf-8")
         print(f"\nHTML report written to {args.html}", file=sys.stderr)
+    if args.docx:
+        from .docx_export import render_docx
+
+        Path(args.docx).write_bytes(render_docx(report))
+        print(f"Tracked-changes redline written to {args.docx}", file=sys.stderr)
     if args.fail_on is not None and report.risk_score >= args.fail_on:
         return 1
     return 0
@@ -75,6 +90,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("file")
     r.add_argument("--playbook", help="path to a custom YAML playbook")
     r.add_argument("--html", metavar="OUT", help="also write an HTML report")
+    r.add_argument("--docx", metavar="OUT", help="also write a .docx with redlines as tracked changes")
+    r.add_argument("--as", dest="perspective", choices=["customer", "provider"], default="customer",
+                   help="side to review for (default: customer)")
     r.add_argument("--json", action="store_true", help="print the JSON report instead of text")
     r.add_argument("--no-color", action="store_true")
     r.add_argument("--fail-on", type=int, metavar="SCORE", help="exit 1 if risk score >= SCORE (CI gate)")

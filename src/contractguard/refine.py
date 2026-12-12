@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from .llm import LLMClient
+from .safety import UNTRUSTED_NOTE, wrap_untrusted
 from .schemas import ALL_LABELS, CLAUSE_TYPES, OTHER, ClauseLabel
 
 # Heading cues are the strongest signal lawyers use; checked first.
@@ -50,7 +51,8 @@ BODY_CUES: dict[str, list[str]] = {
 SYSTEM = (
     "You are a senior commercial contracts attorney. Classify the contract clause into exactly one type. "
     f"Allowed types: {', '.join(ALL_LABELS)}. Use 'other' for boilerplate (definitions, notices, recitals, "
-    "entire agreement, duties, benefits). Judge by the clause's legal operative effect, not by stray keywords."
+    "entire agreement, duties, benefits). Judge by the clause's legal operative effect, not by stray keywords. "
+    + UNTRUSTED_NOTE
 )
 
 
@@ -78,7 +80,7 @@ def refine_label(
     """Return (label, source) where source is 'llm' or 'heuristic'."""
     cand = ", ".join(f"{c} ({p:.2f})" for c, p in candidates)
     prompt = (
-        f"Heading: {heading}\nClause text:\n\"\"\"\n{text[:3000]}\n\"\"\"\n"
+        f"Heading: {heading[:200]}\nClause text:\n{wrap_untrusted(text)}\n"
         f"Baseline classifier candidates: {cand}\nReturn the clause_type, a confidence 0-1 and a one-sentence rationale."
     )
     fallback_used = {"v": False}

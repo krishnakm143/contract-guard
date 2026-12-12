@@ -20,7 +20,8 @@ eval:
 
 demo:
 	mkdir -p reports
-	contractguard review data/contracts/saas_msa.txt --html reports/saas_msa.html
+	contractguard review data/contracts/saas_msa.txt --html reports/saas_msa.html --docx reports/saas_msa.docx
+	contractguard review data/contracts/saas_msa.txt --as provider --html reports/saas_msa_provider.html
 
 data:
 	python -m contractguard.dataset

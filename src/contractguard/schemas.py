@@ -98,6 +98,7 @@ class MissingClause(BaseModel):
 
 class ReviewReport(BaseModel):
     document_name: str = "contract"
+    perspective: Literal["customer", "provider"] = "customer"
     contract_type: str
     contract_type_confidence: float
     risk_score: int = Field(ge=0, le=100)

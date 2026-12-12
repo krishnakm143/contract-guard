@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -21,6 +22,9 @@ from .dataset import generate
 from .llm import LLMClient
 from .paths import DATA_DIR
 from .pipeline import ContractReviewer
+from .robustness import PERTURBATIONS
+
+_EXTRA_RULES = re.compile(r"^(embedded_instruction|conflicting_)")
 
 
 def classification_metrics(seed: int = 13) -> dict:
@@ -93,11 +97,36 @@ def contract_metrics(data_dir: Path = DATA_DIR, refine: bool = True) -> dict:
     }
 
 
+def robustness_metrics(data_dir: Path = DATA_DIR) -> dict:
+    """Gold risk + missing-clause recall/precision on adversarially perturbed sample contracts.
+
+    Safety findings that are not part of the gold vocabulary (embedded-instruction and
+    conflicting-clause flags) are excluded from precision and counted separately.
+    """
+    gold = yaml.safe_load((data_dir / "annotations.yaml").read_text(encoding="utf-8"))["contracts"]
+    reviewer = ContractReviewer(llm=LLMClient(), tailor_redlines=False)
+    out: dict[str, dict] = {}
+    for name, perturb in PERTURBATIONS.items():
+        tp = fp = fn = flagged = 0
+        for fname, g in gold.items():
+            text = perturb((data_dir / "contracts" / fname).read_text(encoding="utf-8"))
+            report = reviewer.review(text, fname)
+            rule_ids = {f.rule_id for f in report.findings}
+            flagged += "embedded_instruction" in rule_ids
+            predicted = {r for r in rule_ids if not _EXTRA_RULES.match(r)}
+            predicted |= {f"missing:{m.clause_type}" for m in report.missing_clauses}
+            expected = set(g["risks"]) | {f"missing:{m}" for m in g.get("missing", [])}
+            tp, fp, fn = tp + len(predicted & expected), fp + len(predicted - expected), fn + len(expected - predicted)
+        out[name] = {**_prf(tp, fp, fn), "injection_flagged": flagged, "contracts": len(gold)}
+    return out
+
+
 def run(data_dir: Path = DATA_DIR) -> dict:
     return {
         "classification": classification_metrics(),
         "contracts": contract_metrics(data_dir, refine=True),
         "contracts_no_refine": contract_metrics(data_dir, refine=False),
+        "robustness": robustness_metrics(data_dir),
     }
 
 
@@ -128,6 +157,12 @@ def print_report(m: dict) -> None:
         for e in k["clause_errors"]:
             print(f"      clause error: {e}")
         print()
+    print("[3] Robustness: gold risks on perturbed sample contracts (see contractguard/robustness.py)")
+    print(f"    {'perturbation':<18} {'precision':>9} {'recall':>7} {'F1':>6}  injection flagged")
+    for name, r in m["robustness"].items():
+        print(f"    {name:<18} {r['precision']:>9.3f} {r['recall']:>7.3f} {r['f1']:>6.3f}  "
+              f"{r['injection_flagged']}/{r['contracts']}")
+    print()
 
 
 def main(argv: list[str] | None = None) -> None:

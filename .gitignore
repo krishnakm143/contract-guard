@@ -12,7 +12,9 @@ venv/
 htmlcov/
 reports/
 *.html
+*.docx
 !docs/*.html
+*.docx
 .DS_Store
 .idea/
 .vscode/
